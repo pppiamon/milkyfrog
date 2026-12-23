@@ -1,0 +1,19 @@
+{
+  "name": "milkyfrog",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.cjs"
+  },
+  "dependencies": {
+    "element-plus": "2.8.0",
+    "vue": "3.4.25",
+    "vue-router": "4.3.0"
+  },
+  "devDependencies": {
+    "@vue/compiler-sfc": "3.4.25",
+    "esbuild": "0.19.12",
+    "sass": "1.104.1"
+  }
+}

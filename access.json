@@ -1,0 +1,77 @@
+{
+  "module": "studio",
+  "menus": [
+    {
+      "code": "studio_home",
+      "title": "工作台",
+      "url": "/home",
+      "component": "/src/views/home.vue",
+      "icon": "House"
+    },
+    {
+      "code": "studio_assets",
+      "title": "素材分类",
+      "url": "/studio/assets",
+      "component": "/src/views/studio/assets.vue",
+      "icon": "Picture"
+    },
+    {
+      "code": "studio_templates",
+      "title": "模板版本",
+      "url": "/studio/templates",
+      "component": "/src/views/studio/templates.vue",
+      "icon": "Collection"
+    },
+    {
+      "code": "studio_jobs",
+      "title": "创作任务",
+      "url": "/studio/jobs",
+      "component": "/src/views/studio/jobs.vue",
+      "icon": "Edit"
+    },
+    {
+      "code": "studio_works",
+      "title": "作品档案",
+      "url": "/studio/works",
+      "component": "/src/views/studio/works.vue",
+      "icon": "FolderOpened"
+    },
+    {
+      "code": "studio_stats",
+      "title": "资源统计",
+      "url": "/studio/stats",
+      "component": "/src/views/studio/stats.vue",
+      "icon": "DataAnalysis"
+    }
+  ],
+  "roles": [
+    {
+      "name": "二次创作者",
+      "code": "creator",
+      "permissions": [
+        "studio:use",
+        "studio_home:view",
+        "studio_assets:view",
+        "studio_templates:view",
+        "studio_jobs:view",
+        "studio_works:view",
+        "studio_stats:view",
+        "studio:create"
+      ]
+    },
+    {
+      "name": "素材维护者",
+      "code": "maintainer",
+      "permissions": [
+        "studio:use",
+        "studio_home:view",
+        "studio_assets:view",
+        "studio_templates:view",
+        "studio_jobs:view",
+        "studio_works:view",
+        "studio_stats:view",
+        "studio:maintain"
+      ]
+    }
+  ]
+}

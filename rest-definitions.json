@@ -1,0 +1,287 @@
+[
+  {
+    "method": "GET",
+    "path": "/studio/works",
+    "title": "作品档案",
+    "permission": "studio:use",
+    "returnType": "COLLECTION",
+    "params": [],
+    "sql": "SELECT * FROM studio.v_work_details ORDER BY created_at DESC"
+  },
+  {
+    "method": "GET",
+    "path": "/studio/dashboard",
+    "title": "个人工作台",
+    "permission": "studio:use",
+    "returnType": "ONE ROW",
+    "params": [],
+    "sql": "SELECT (SELECT count(*) FROM studio.assets) AS assets_count,(SELECT count(*) FROM studio.templates) AS templates_count, (SELECT count(*) FROM studio.jobs j WHERE (j.owner_id=NULLIF(kesplus_platform.user('userId'),'') AND NOT j.is_example)) AS jobs_count, (SELECT count(*) FROM studio.v_work_details WHERE NOT is_example) AS works_count, (SELECT count(*) FROM studio.jobs j WHERE (j.owner_id=NULLIF(kesplus_platform.user('userId'),'') AND NOT j.is_example) AND status='pending') AS pending_count, (SELECT count(*) FROM studio.jobs j WHERE (j.owner_id=NULLIF(kesplus_platform.user('userId'),'') AND NOT j.is_example) AND status='succeeded') AS success_count, (SELECT count(*) FROM studio.jobs j WHERE (j.owner_id=NULLIF(kesplus_platform.user('userId'),'') AND NOT j.is_example) AND status='failed') AS failed_count, (SELECT count(*) FROM studio.v_work_details WHERE is_example) AS examples_count, (SELECT count(asset_id) FROM studio.favorites WHERE owner_id=NULLIF(kesplus_platform.user('userId'),'')) AS favorite_assets_count, (SELECT count(template_id) FROM studio.favorites WHERE owner_id=NULLIF(kesplus_platform.user('userId'),'')) AS favorite_templates_count"
+  },
+  {
+    "method": "GET",
+    "path": "/studio/template-stats",
+    "title": "资源统计",
+    "permission": "studio:use",
+    "returnType": "COLLECTION",
+    "params": [],
+    "sql": "SELECT s.*,total_jobs AS job_count,succeeded_jobs AS success_count,failed_jobs AS failed_count FROM studio.v_template_stats s ORDER BY name,version"
+  },
+  {
+    "method": "GET",
+    "path": "/studio/assets",
+    "title": "素材列表",
+    "permission": "studio:use",
+    "returnType": "COLLECTION",
+    "params": [],
+    "sql": "SELECT a.*,u.use_count,u.reuse_count,u.favorite_count,(f.id IS NOT NULL) AS is_favorite FROM studio.assets a JOIN studio.v_asset_usage u ON u.id=a.id LEFT JOIN studio.favorites f ON f.asset_id=a.id AND f.owner_id=NULLIF(kesplus_platform.user('userId'),'') ORDER BY a.created_at DESC,a.id"
+  },
+  {
+    "method": "GET",
+    "path": "/studio/templates",
+    "title": "模板版本",
+    "permission": "studio:use",
+    "returnType": "COLLECTION",
+    "params": [],
+    "sql": "SELECT t.*,s.use_count,s.reuse_count,s.favorite_count,(f.id IS NOT NULL) AS is_favorite FROM studio.templates t JOIN studio.v_template_stats s ON t.id=s.id LEFT JOIN studio.favorites f ON f.template_id=t.id AND f.owner_id=NULLIF(kesplus_platform.user('userId'),'') ORDER BY t.name,t.version DESC"
+  },
+  {
+    "method": "GET",
+    "path": "/studio/jobs",
+    "title": "创作任务",
+    "permission": "studio:use",
+    "returnType": "COLLECTION",
+    "params": [],
+    "sql": "SELECT j.id,j.title,j.asset_id,j.template_id,j.status,j.parent_work_id,j.parameters,j.created_at,j.started_at,j.finished_at,j.is_example,a.name AS asset_name,t.name AS template_name,t.version AS template_version FROM studio.jobs j JOIN studio.assets a ON a.id=j.asset_id JOIN studio.templates t ON t.id=j.template_id WHERE (j.is_example OR j.owner_id=NULLIF(kesplus_platform.user('userId'),'')) ORDER BY j.created_at DESC"
+  },
+  {
+    "method": "GET",
+    "path": "/studio/tags",
+    "title": "分类标签",
+    "permission": "studio:use",
+    "returnType": "COLLECTION",
+    "params": [],
+    "sql": "SELECT * FROM studio.tags ORDER BY category,name"
+  },
+  {
+    "method": "GET",
+    "path": "/studio/lineage",
+    "title": "作品完整版本链",
+    "permission": "studio:use",
+    "returnType": "COLLECTION",
+    "params": [
+      {
+        "paramId": "paramId-0",
+        "dataType": "JSON",
+        "required": 0,
+        "paramName": "jsonData",
+        "paramType": "IN"
+      }
+    ],
+    "sql": "SELECT l.*,d.asset_name,d.template_name,d.template_version,d.parameters,d.status,d.is_example FROM studio.get_work_lineage(#{jsonData}->>'work_id') l JOIN studio.v_work_details d ON d.id=l.id ORDER BY l.depth DESC"
+  },
+  {
+    "method": "GET",
+    "path": "/studio/events",
+    "title": "任务事件",
+    "permission": "studio:use",
+    "returnType": "COLLECTION",
+    "params": [
+      {
+        "paramId": "paramId-0",
+        "dataType": "JSON",
+        "required": 0,
+        "paramName": "jsonData",
+        "paramType": "IN"
+      }
+    ],
+    "sql": "SELECT e.* FROM studio.job_events e JOIN studio.jobs j ON j.id=e.job_id WHERE e.job_id=#{jsonData}->>'job_id' AND (j.is_example OR j.owner_id=NULLIF(kesplus_platform.user('userId'),'')) ORDER BY e.created_at"
+  },
+  {
+    "method": "GET",
+    "path": "/studio/favorites",
+    "title": "我的收藏",
+    "permission": "studio:create",
+    "returnType": "COLLECTION",
+    "params": [],
+    "sql": "SELECT id,asset_id,template_id,created_at FROM studio.favorites WHERE owner_id=NULLIF(kesplus_platform.user('userId'),'') ORDER BY created_at DESC"
+  },
+  {
+    "method": "GET",
+    "path": "/studio/asset-filter",
+    "title": "标签组合筛选",
+    "permission": "studio:use",
+    "returnType": "COLLECTION",
+    "params": [
+      {
+        "paramId": "paramId-0",
+        "dataType": "JSON",
+        "required": 0,
+        "paramName": "jsonData",
+        "paramType": "IN"
+      }
+    ],
+    "sql": "SELECT a.*,u.use_count,u.reuse_count,u.favorite_count,(f.id IS NOT NULL) AS is_favorite FROM studio.filter_assets(COALESCE((#{jsonData}->>'tag_ids')::jsonb,'[]'::jsonb)) a JOIN studio.v_asset_usage u ON u.id=a.id LEFT JOIN studio.favorites f ON f.asset_id=a.id AND f.owner_id=NULLIF(kesplus_platform.user('userId'),'') ORDER BY a.created_at DESC,a.id"
+  },
+  {
+    "method": "POST",
+    "path": "/studio/asset-save",
+    "title": "保存素材",
+    "permission": "studio:maintain",
+    "returnType": "ONE ROW",
+    "params": [
+      {
+        "paramId": "paramId-0",
+        "dataType": "JSON",
+        "required": 0,
+        "paramName": "jsonData",
+        "paramType": "IN"
+      }
+    ],
+    "sql": "SELECT studio.save_asset(#{jsonData}::jsonb) AS id"
+  },
+  {
+    "method": "POST",
+    "path": "/studio/job-create",
+    "title": "建立创作任务",
+    "permission": "studio:create",
+    "returnType": "ONE ROW",
+    "params": [
+      {
+        "paramId": "paramId-0",
+        "dataType": "JSON",
+        "required": 0,
+        "paramName": "jsonData",
+        "paramType": "IN"
+      }
+    ],
+    "sql": "SELECT studio.create_job(#{jsonData}->>'title',#{jsonData}->>'asset_id',#{jsonData}->>'template_id',#{jsonData}->>'parent_work_id',(#{jsonData}->>'parameters')::jsonb) AS id"
+  },
+  {
+    "method": "POST",
+    "path": "/studio/job-complete",
+    "title": "登记转换完成",
+    "permission": "studio:create",
+    "returnType": "ONE ROW",
+    "params": [
+      {
+        "paramId": "paramId-0",
+        "dataType": "JSON",
+        "required": 0,
+        "paramName": "jsonData",
+        "paramType": "IN"
+      }
+    ],
+    "sql": "SELECT studio.complete_job(#{jsonData}->>'job_id',#{jsonData}->>'output_path',#{jsonData}->>'note') AS id"
+  },
+  {
+    "method": "POST",
+    "path": "/studio/job-fail",
+    "title": "登记转换失败",
+    "permission": "studio:create",
+    "returnType": "ONE ROW",
+    "params": [
+      {
+        "paramId": "paramId-0",
+        "dataType": "JSON",
+        "required": 0,
+        "paramName": "jsonData",
+        "paramType": "IN"
+      }
+    ],
+    "sql": "SELECT studio.fail_job(#{jsonData}->>'job_id',#{jsonData}->>'note') AS id"
+  },
+  {
+    "method": "POST",
+    "path": "/studio/template-save",
+    "title": "新增模板版本",
+    "permission": "studio:maintain",
+    "returnType": "ONE ROW",
+    "params": [
+      {
+        "paramId": "paramId-0",
+        "dataType": "JSON",
+        "required": 0,
+        "paramName": "jsonData",
+        "paramType": "IN"
+      }
+    ],
+    "sql": "SELECT studio.save_template(#{jsonData}::jsonb) AS id"
+  },
+  {
+    "method": "POST",
+    "path": "/studio/favorite-set",
+    "title": "设置个人收藏",
+    "permission": "studio:create",
+    "returnType": "ONE ROW",
+    "params": [
+      {
+        "paramId": "paramId-0",
+        "dataType": "JSON",
+        "required": 0,
+        "paramName": "jsonData",
+        "paramType": "IN"
+      }
+    ],
+    "sql": "SELECT studio.set_favorite(#{jsonData}::jsonb) AS id"
+  },
+  {
+    "method": "POST",
+    "path": "/studio/asset-delete",
+    "title": "删除未被任务使用的素材",
+    "permission": "studio:maintain",
+    "returnType": "ONE ROW",
+    "params": [
+      {
+        "paramId": "paramId-0",
+        "dataType": "JSON",
+        "required": 0,
+        "paramName": "jsonData",
+        "paramType": "IN"
+      }
+    ],
+    "sql": "SELECT studio.remove_asset(#{jsonData}::jsonb) AS id"
+  },
+  {
+    "method": "GET",
+    "path": "/studio/asset-search",
+    "title": "按名称、分类和日期查询素材",
+    "permission": "studio:use",
+    "returnType": "COLLECTION",
+    "params": [
+      {
+        "paramId": "paramId-0",
+        "dataType": "JSON",
+        "required": 0,
+        "paramName": "jsonData",
+        "paramType": "IN"
+      }
+    ],
+    "sql": "SELECT a.*,u.use_count,u.reuse_count,u.favorite_count,(f.id IS NOT NULL) AS is_favorite FROM studio.search_assets(jsonb_build_object('keyword',(#{jsonData}->>'keyword')::text,'tag_ids',(#{jsonData}->>'tag_ids')::text,'tag_id',(#{jsonData}->>'tag_id')::text,'date_from',(#{jsonData}->>'date_from')::text,'date_to',(#{jsonData}->>'date_to')::text)) a JOIN studio.v_asset_usage u ON u.id=a.id LEFT JOIN studio.favorites f ON f.asset_id=a.id AND f.owner_id=NULLIF(kesplus_platform.user('userId'),'') ORDER BY a.created_at DESC,a.id"
+  },
+  {
+    "method": "GET",
+    "path": "/studio/job-search",
+    "title": "按模板、状态和日期查询任务",
+    "permission": "studio:use",
+    "returnType": "COLLECTION",
+    "params": [
+      {
+        "paramId": "paramId-0",
+        "dataType": "JSON",
+        "required": 0,
+        "paramName": "jsonData",
+        "paramType": "IN"
+      }
+    ],
+    "sql": "SELECT matched.*, j.is_example FROM studio.search_jobs(jsonb_build_object('keyword',(#{jsonData}->>'keyword')::text,'status',(#{jsonData}->>'status')::text,'template_id',(#{jsonData}->>'template_id')::text,'date_from',(#{jsonData}->>'date_from')::text,'date_to',(#{jsonData}->>'date_to')::text)) matched JOIN studio.jobs j ON matched.id=j.id WHERE (j.is_example OR j.owner_id=NULLIF(kesplus_platform.user('userId'),'')) ORDER BY matched.created_at DESC,matched.id"
+  },
+  {
+    "method": "GET",
+    "path": "/studio/template-options",
+    "title": "选择模板版本",
+    "permission": "studio:use",
+    "returnType": "COLLECTION",
+    "params": [],
+    "sql": "SELECT id,name||' · v'||version::text AS name FROM studio.templates ORDER BY name,version DESC"
+  }
+]
