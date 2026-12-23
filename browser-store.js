@@ -1,5 +1,5 @@
 import { ref } from "vue";
-import catalog from "./catalog.json";
+import catalog from "./public-catalog.cjs";
 
 export const userRole = ref("creator");
 
@@ -8,48 +8,106 @@ const stores = ["assets", "templates", "jobs", "works", "favorites"];
 const facets = { expression: "expression", view: "view_angle", scene: "scene" };
 const uid = () => crypto.randomUUID();
 const byId = rows => new Map(rows.map(row => [row.id, row]));
-const newest = (a, b) => b.created_at.localeCompare(a.created_at) || a.id.localeCompare(b.id);
+const newest = (a, b) => Date.parse(b.created_at) - Date.parse(a.created_at) || a.id.localeCompare(b.id);
 const byName = (a, b) => a.name.localeCompare(b.name, "zh-CN");
 const count = (rows, status) => rows.filter(row => row.status === status).length;
 const clean = value => String(value ?? "").trim();
 
+const publicDir = new URL("KES-Plus/public/", base);
+const initialAssets = byId(catalog.assets);
+const labelKeys = new Map(catalog.tags.map(t => [t.category + ":" + t.name, t.id]));
+const tagsForAsset = new Map();
+for (const link of catalog.asset_tags) {
+  if (!tagsForAsset.has(link.asset_id)) tagsForAsset.set(link.asset_id, new Set());
+  tagsForAsset.get(link.asset_id).add(link.tag_id);
+}
+function materialPath(value) {
+  const source = clean(value);
+  const old = /(?:^|\/)(art|bg)_(\d+)\.(?:png|jpg)$/.exec(source);
+  if (old) return initialAssets.get("mf26_" + old[1] + "_" + old[2])?.image_path || source;
+  return source.replace(/^(?:\.?\/)?materials\//, "materials/");
+}
+
 export function imageUrl(path) {
-  const source = clean(path);
+  const source = materialPath(path);
   if (!source) return "";
   if (/^data:image\/(?:png|jpeg|webp|gif|avif);base64,/i.test(source)) return source;
   try {
-    const url = new URL(source.replace(/^\/materials\//, "materials/"), base);
+    const url = new URL(source, source.startsWith("materials/") ? publicDir : base);
     if (["http:", "https:"].includes(url.protocol) && !url.username && !url.password) return url.href;
   } catch { return ""; }
   return "";
 }
 
 function seed() {
-  const imported = Date.now();
-  const date = i => new Date(imported - i).toISOString();
-  const stamp = (row, i) => ({ ...row, created_at: date(i) });
-  const assets = [...catalog.assets, ...catalog.backgrounds].map(stamp);
-  const templates = catalog.templates.map(stamp);
-  const works = catalog.works.map((w, i) => ({
-    id: w.id, title: w.title, job_id: "job-" + w.id, image_path: w.image_path,
-    parent_work_id: null, created_at: date(i)
-  }));
-  const jobs = catalog.works.map((w, i) => ({
-    id: works[i].job_id, title: w.title, asset_id: w.asset_id, template_id: w.template_id,
-    parameters: w.parameters, status: "succeeded", parent_work_id: null, is_example: true,
-    created_at: date(i + 1), started_at: date(i + 1), finished_at: date(i), note: "共享示例"
-  }));
-  return { assets, templates, jobs, works, favorites: [] };
+  return {
+    assets: catalog.assets, templates: catalog.templates, jobs: catalog.jobs,
+    works: catalog.works, favorites: []
+  };
+}
+
+function migrate(rows, tx) {
+  const byTemplate = new Map(catalog.templates.map(t => [t.name + "\n" + t.version, t.id]));
+  const byWork = new Map(catalog.works.map(w => [w.title, w]));
+  const templateIds = new Map(), workIds = new Map(), jobIds = new Map();
+  for (const t of rows.templates) {
+    if (!/^scene-\d+-v\d+$/.test(t.id)) continue;
+    const next = byTemplate.get(t.name + "\n" + t.version);
+    if (next) templateIds.set(t.id, next);
+  }
+  for (const w of rows.works) {
+    if (!/^example-\d+$/.test(w.id)) continue;
+    const next = byWork.get(w.title);
+    if (next) {
+      workIds.set(w.id, next.id);
+      jobIds.set(w.job_id, next.job_id);
+    }
+  }
+  const merged = { templates: templateIds, works: workIds, jobs: jobIds };
+  for (const [name, originals] of Object.entries(seed())) {
+    const store = tx.objectStore(name);
+    for (const item of originals) store.put(item);
+    for (const row of rows[name]) {
+      if (merged[name]?.has(row.id)) {
+        store.delete(row.id);
+        continue;
+      }
+      if (row.image_path) row.image_path = materialPath(row.image_path);
+      if (row.parameters?.backgroundImage) row.parameters.backgroundImage = materialPath(row.parameters.backgroundImage);
+      if (templateIds.has(row.template_id)) row.template_id = templateIds.get(row.template_id);
+      if (workIds.has(row.parent_work_id)) row.parent_work_id = workIds.get(row.parent_work_id);
+      if (jobIds.has(row.job_id)) row.job_id = jobIds.get(row.job_id);
+      const original = name === "assets" && initialAssets.get(row.id);
+      if (original) {
+        row.created_at = original.created_at;
+        if (["name", "description", "expression", "view_angle", "scene", "image_path"].every(k => row[k] === original[k]))
+          continue;
+      }
+      store.put(row);
+    }
+  }
 }
 
 let connection;
 function openStore() {
   if (!connection) connection = new Promise((resolve, reject) => {
-    const request = indexedDB.open("milkyfrog:" + base.pathname, 1);
-    request.onupgradeneeded = () => {
-      for (const [name, rows] of Object.entries(seed())) {
-        const store = request.result.createObjectStore(name, { keyPath: "id" });
-        rows.forEach(row => store.add(row));
+    const request = indexedDB.open("milkyfrog:" + base.pathname, 2);
+    request.onupgradeneeded = event => {
+      if (!event.oldVersion) {
+        for (const [name, rows] of Object.entries(seed())) {
+          const store = request.result.createObjectStore(name, { keyPath: "id" });
+          rows.forEach(row => store.add(row));
+        }
+        return;
+      }
+      const tx = request.transaction, previous = {};
+      let remaining = stores.length;
+      for (const name of stores) {
+        const read = tx.objectStore(name).getAll();
+        read.onsuccess = () => {
+          previous[name] = read.result;
+          if (!--remaining) migrate(previous, tx);
+        };
       }
     };
     request.onsuccess = () => {
@@ -137,9 +195,14 @@ function view(tables, creator) {
   const works = tables.works.filter(w => jobById.has(w.job_id)).map(w => ({
     ...jobById.get(w.job_id), ...w
   })).sort(newest);
-  const tags = Object.entries(facets).flatMap(([category, field]) =>
-    [...new Set(assets.map(a => a[field]).filter(Boolean))]
-      .map(name => ({ id: category + ":" + name, category, name })).sort(byName));
+  const tags = [...catalog.tags];
+  for (const [category, field] of Object.entries(facets)) {
+    for (const name of new Set(assets.map(a => a[field]).filter(Boolean))) {
+      const key = category + ":" + name;
+      if (!labelKeys.has(key)) tags.push({ id: key, category, name });
+    }
+  }
+  tags.sort(byName);
   const mine = creator ? own : [];
   const stars = creator ? favorites.sort(newest) : [];
   const dashboard = {
@@ -196,14 +259,18 @@ function searchAssets(params = {}) {
     const groups = new Map();
     for (const tag of tags) {
       if (!selected.has(tag.id)) continue;
-      const key = facets[tag.category];
-      if (!groups.has(key)) groups.set(key, new Set());
-      groups.get(key).add(tag.name);
+      if (!groups.has(tag.category)) groups.set(tag.category, []);
+      groups.get(tag.category).push(tag);
       selected.delete(tag.id);
     }
     if (selected.size) return [];
     return assets.filter(row => match(row, [row.name, row.description, row.expression, row.view_angle, row.scene].join(" "))
-      && [...groups].every(([key, names]) => names.has(row[key])));
+      && [...groups].every(([category, options]) => {
+        const key = facets[category];
+        const initial = initialAssets.get(row.id);
+        return options.some(tag => (key && row[key] === tag.name) ||
+          ((!key || row[key] === initial?.[key]) && tagsForAsset.get(row.id)?.has(tag.id)));
+      }));
   });
 }
 

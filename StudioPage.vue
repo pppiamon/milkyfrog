@@ -48,8 +48,8 @@
           <div class="mf-quick-search" role="group" aria-label="常用素材关键词">
             <button v-if="canCreate" type="button" :aria-pressed="assetFavoritesOnly"
               @click="assetFavoritesOnly = !assetFavoritesOnly">只看收藏 · {{ favoriteAssets.length }}</button>
-            <button type="button" :aria-pressed="backgroundsOnly" @click="toggleCollection">背景库</button>
-            <button v-for="word in ['开心', '正面', '奶蛙']" type="button" :key="word"
+            <button type="button" :aria-pressed="animeOnly" @click="toggleCollection">番剧名场面</button>
+            <button v-for="word in ['背景', '奶龙', '奶蛙']" type="button" :key="word"
               :aria-pressed="filters.keyword === word" @click="toggleKeyword(word)">{{ word }}</button>
           </div>
           <div class="mf-card-grid">
@@ -139,7 +139,7 @@
           <div class="mf-toolbar mf-query">
             <el-input v-model="templateKeyword" clearable maxlength="120" class="mf-template-search"
               placeholder="搜索模板名称、风格、文案或背景" />
-            <el-button :type="backgroundsOnly ? 'primary' : 'default'" plain @click="toggleCollection" v-if="frameTemplates.length">原比例</el-button>
+            <el-button :type="animeOnly ? 'primary' : 'default'" plain @click="toggleCollection" v-if="frameTemplates.length">原比例</el-button>
             <el-button v-if="canCreate" :type="templateFavoritesOnly ? 'primary' : 'default'"
               :aria-pressed="templateFavoritesOnly" plain @click="templateFavoritesOnly = !templateFavoritesOnly">
               只看收藏 · {{ favoriteTemplates.length }}
@@ -307,7 +307,8 @@
               v-model="workKeyword"
               placeholder="搜索作品名称或模板"
               clearable
-            /><span class="mf-spacer"></span
+            /><el-button :type="animeOnly ? 'primary' : 'default'" plain @click="toggleCollection">番剧名场面</el-button
+            ><span class="mf-spacer"></span
             ><span class="mf-muted">{{ filteredWorks.length }} 份档案</span>
           </div>
           <div class="mf-card-grid">
@@ -356,7 +357,7 @@
             <el-empty
               v-if="!filteredWorks.length"
               class="mf-empty"
-              :description="workScope === 'mine' && !workKeyword && !backgroundsOnly ? '完成创作后，作品会保存在这里' : '暂无符合条件的作品'"
+              :description="workScope === 'mine' && !workKeyword && !animeOnly ? '完成创作后，作品会保存在这里' : '暂无符合条件的作品'"
             />
           </div>
           <el-pagination
@@ -958,8 +959,8 @@ const tab = computed(() => {
   return Object.hasOwn(pageTitles, key) ? key : "assets";
 });
 const layoutLabels = { sticker: "贴纸", line: "线稿", frame: "原比例" };
-const backgroundsOnly = computed(() => route.query.collection === "backgrounds");
-const isBackdrop = asset => asset?.expression === "背景";
+const animeOnly = computed(() => route.query.collection === "anime");
+const isAnimeAsset = asset => asset?.scene === "番剧名场面";
 const canCreate = computed(() => ["creator", "admin"].includes(userRole.value));
 const canMaintain = computed(() => ["maintainer", "admin"].includes(userRole.value));
 const canCompose = computed(() => canCreate.value || canMaintain.value);
@@ -1118,7 +1119,7 @@ const { rows: assetMatches, busy: assetSearching, search: searchAssets } =
 watch(assetFavoritesOnly, () => { assetPage.value = 1; });
 const filteredAssets = computed(() => {
   const rows = assetFavoritesOnly.value ? assetMatches.value.filter(row => flag(row.is_favorite)) : assetMatches.value;
-  return tab.value === "assets" && backgroundsOnly.value ? rows.filter(isBackdrop).sort(compareFrames) : rows;
+  return tab.value === "assets" && animeOnly.value ? rows.filter(isAnimeAsset).sort(compareFrames) : rows;
 });
 const pagedAssets = computed(() =>
   filteredAssets.value.slice(
@@ -1137,15 +1138,15 @@ const { rows: jobMatches, busy: jobSearching, search: searchJobs, reset: resetJo
     return () => studioApi.searchJobs(data);
   });
 const filteredJobs = computed(() => jobMatches.value.filter(row => inScope(row, jobScope.value)));
-const backgroundJobIds = computed(() => {
-  const ids = new Set(assets.value.filter(isBackdrop).map(a => String(a.id)));
+const animeJobIds = computed(() => {
+  const ids = new Set(assets.value.filter(isAnimeAsset).map(a => String(a.id)));
   return new Set(jobs.value.filter(j => ids.has(String(j.asset_id))).map(j => String(j.id)));
 });
 const filteredWorks = computed(() =>
   works.value.filter(
     (item) => inScope(item, workScope.value) &&
-      (!backgroundsOnly.value || tab.value !== "works" || item.title?.startsWith("名场面") ||
-        backgroundJobIds.value.has(String(item.job_id))) &&
+      (!animeOnly.value || tab.value !== "works" || item.title?.startsWith("名场面") ||
+        animeJobIds.value.has(String(item.job_id))) &&
       (!workKeyword.value || contains(
         [item.title, item.template_name, item.asset_name].join(" "), workKeyword.value))
   )
@@ -1227,16 +1228,14 @@ function libraryPath(path) {
 }
 function restoreScene(parameters, style) {
   const settings = stickerSettings(parameters, style);
-  if (settings.backgroundMode === "library" && settings.backgroundAssetId &&
-      !/^(?:data:|\/?materials\/)/i.test(settings.backgroundImage)) {
+  if (settings.backgroundMode === "library") {
     const record = assets.value.find(item => sameId(item.id, settings.backgroundAssetId));
-    const path = record?.image_path || settings.backgroundAssetId;
-    if (record?.image_path) settings.backgroundImage = libraryPath(path) || settings.backgroundImage;
+    settings.backgroundImage = libraryPath(settings.backgroundImage || record?.image_path);
   }
   return settings;
 }
 const backgroundQuery = ref("");
-const backgroundChoices = computed(() => [...assets.value].sort((a,b) => Number(isBackdrop(b)) - Number(isBackdrop(a))).filter(item =>
+const backgroundChoices = computed(() => [...assets.value].sort((a,b) => Number(b.expression === "背景") - Number(a.expression === "背景")).filter(item =>
   libraryPath(item.image_path) && contains(
     [item.name, item.scene, item.expression, item.view_angle, item.description].join(" "),
     backgroundQuery.value
@@ -1416,10 +1415,10 @@ const frameTemplateIds = computed(() => new Set(frameTemplates.value.map(item =>
 const framePreset = computed(() => frameTemplates.value.find(item => {
   const s = item.settings;
   return !s.caption && !s.cutout && s.backgroundMode === "color" && s.subjectScale === 100 &&
-    s.subjectX === 50 && s.subjectY === 50 && isBackdrop(assets.value.find(a => sameId(a.id, s.previewAssetId)));
+    s.subjectX === 50 && s.subjectY === 50 && isAnimeAsset(assets.value.find(a => sameId(a.id, s.previewAssetId)));
 }) || frameTemplates.value[0]);
 const filteredTemplates = computed(() => {
-  const items = backgroundsOnly.value && tab.value === "templates" ? frameTemplates.value : templateIndex.value;
+  const items = animeOnly.value && tab.value === "templates" ? frameTemplates.value : templateIndex.value;
   return items.filter(item => (!templateFavoritesOnly.value || flag(item.is_favorite))
     && contains(item.searchText, templateKeyword.value));
 });
@@ -1461,16 +1460,16 @@ const orderedLineage = computed(() => {
 });
 watch([workKeyword, workScope], () => { workPage.value = 1; });
 function setCollection(active) {
-  if (active === backgroundsOnly.value) return;
+  if (active === animeOnly.value) return;
   const query = { ...route.query };
-  if (active) query.collection = "backgrounds";
+  if (active) query.collection = "anime";
   else delete query.collection;
   return router.replace({ path: route.path, query });
 }
 function toggleCollection() {
-  return setCollection(!backgroundsOnly.value);
+  return setCollection(!animeOnly.value);
 }
-watch([tab, backgroundsOnly], ([page, active], [, previous]) => {
+watch([tab, animeOnly], ([page, active], [, previous]) => {
   if (!active && !previous) return;
   if (page === "assets") {
     assetPage.value = 1;
@@ -1512,7 +1511,7 @@ async function locateRecord(section, id) {
   }[section];
   const matches = item => sameId(item.id, id);
   if (!all.value.some(matches)) return;
-  if (!rows.value.some(matches) && backgroundsOnly.value) await setCollection(false);
+  if (!rows.value.some(matches) && animeOnly.value) await setCollection(false);
   if (!rows.value.some(matches)) {
     reset();
     await nextTick();
@@ -1782,9 +1781,9 @@ function openTemplate(item) {
     version,
     style: item?.style || "",
   });
-  initScene(item?.parameters ?? (backgroundsOnly.value ? { layout: "frame" } : {}), item?.style);
+  initScene(item?.parameters ?? (animeOnly.value ? { layout: "frame" } : {}), item?.style);
   templateAssetId.value = assets.value.find(a => sameId(a.id, creative.value.previewAssetId))?.id
-    || (creative.value.layout === "frame" && assets.value.find(isBackdrop)?.id) || assets.value[0]?.id || "";
+    || (creative.value.layout === "frame" && assets.value.find(isAnimeAsset)?.id) || assets.value[0]?.id || "";
   templateDialog.value = true;
 }
 function saveTemplate() {
@@ -1827,7 +1826,7 @@ function onTemplateChange() {
 }
 function onSubjectChange() {
   if (!autoTemplate) return;
-  const target = isBackdrop(selectedAsset.value)
+  const target = isAnimeAsset(selectedAsset.value)
     ? framePreset.value : templates.value.find(item => !frameTemplateIds.value.has(item.id));
   if (!target || sameId(target.id, jobForm.template_id)) return;
   const before = restoreScene(selectedTemplate.value?.parameters, selectedTemplate.value?.style);
@@ -1840,8 +1839,8 @@ function onSubjectChange() {
 function openJob(asset = null, template = null, parent = null, previousParameters = null) {
   if (!canCompose.value) return;
   autoTemplate = !template && !parent && !previousParameters;
-  const backdrop = asset ? isBackdrop(asset) : backgroundsOnly.value;
-  const preset = template || (backdrop ? framePreset.value : templates.value.find(item => !frameTemplateIds.value.has(item.id)))
+  const anime = asset ? isAnimeAsset(asset) : animeOnly.value;
+  const preset = template || (anime ? framePreset.value : templates.value.find(item => !frameTemplateIds.value.has(item.id)))
     || templates.value[0];
   Object.assign(jobForm, {
     title: parent
@@ -1854,12 +1853,12 @@ function openJob(asset = null, template = null, parent = null, previousParameter
     parent_work_id: parent?.id || "",
   });
   applyStickerPreset(previousParameters);
-  if (autoTemplate && backdrop && creative.value.layout !== "frame") initScene({ layout: "frame" });
+  if (autoTemplate && anime && creative.value.layout !== "frame") initScene({ layout: "frame" });
   if (!jobForm.asset_id) {
     const preview = assets.value.find(a => sameId(a.id, creative.value.previewAssetId));
-    const candidate = creative.value.layout === "frame" ? assets.value.find(isBackdrop)
-      : assets.value.find(item => !isBackdrop(item));
-    const scoped = autoTemplate && backgroundsOnly.value && tab.value === "assets"
+    const candidate = creative.value.layout === "frame" ? assets.value.find(isAnimeAsset)
+      : assets.value.find(item => item.id === "asset_calm_front") || assets.value.find(item => !isAnimeAsset(item));
+    const scoped = autoTemplate && animeOnly.value && tab.value === "assets"
       ? filteredAssets.value[0] : null;
     jobForm.asset_id = scoped?.id || preview?.id || candidate?.id || assets.value[0]?.id || "";
   }

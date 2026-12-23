@@ -43,7 +43,7 @@ const app = createApp({
     }, {flush:'post'})
     return () => h(ElConfigProvider, {locale:zhCN}, () => [
       h('header',{class:'top'},[h('div',{class:'bar'},[
-        h(RouterLink,{class:'wordmark',to:'/home'},()=>[h('img',{src:'./art_0.png',alt:''}), '奶蛙创作']),
+        h(RouterLink,{class:'wordmark',to:'/home'},()=>[h('img',{src:'./KES-Plus/public/materials/core/milkyfrog-smile.webp',alt:''}), '奶蛙创作']),
         h('nav',{ref:nav,'aria-label':'工作台导航'},items.map(([path,title])=>h(RouterLink,{to:path,key:path},()=>title))),
         h('div',{class:'controls'},[
           h('span',{class:'local',title:'作品仅保存到当前设备的此浏览器'},'本机保存'),

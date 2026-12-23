@@ -23,7 +23,7 @@
       </div>
       </div>
       <div class="hero-stack" aria-hidden="true">
-        <img v-for="i in [1,0,8]" :key="i" :src="'./art_'+i+'.png'" alt="">
+        <img v-for="pose in ['think','smile','peace']" :key="pose" :src="'./KES-Plus/public/materials/core/milkyfrog-'+pose+'.webp'" alt="">
       </div>
     </section>
 
@@ -221,7 +221,7 @@ const shortcuts = computed(() => {
     );
   }
   list.push(
-    { title: "背景图库", tab: "assets", query: { collection: "backgrounds" } },
+    { title: "番剧名场面", tab: "assets", query: { collection: "anime" } },
     { title: "资源统计", tab: "stats" },
   );
   return list;

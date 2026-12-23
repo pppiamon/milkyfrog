@@ -1,0 +1,7 @@
+node_modules/
+src/.kesplus*/
+data/
+logs/
+*.local.json
+.env
+本机登录信息.txt

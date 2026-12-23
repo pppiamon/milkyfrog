@@ -1,0 +1,16 @@
+{
+  "appName": "奶蛙创作管理系统",
+  "appCode": "mfStudioBuild",
+  "serverUrl": "http://127.0.0.1:54801",
+  "appInfo": {
+    "id": "f0000000000000000000000000000001",
+    "layout": "1",
+    "security": "http",
+    "selectModule": "kesplus_workflow"
+  },
+  "supportVersion": {
+    "createVersion": "v3.1.7",
+    "maxVersion": "v3.1.7",
+    "minVersion": "v3.1.7"
+  }
+}

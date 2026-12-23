@@ -7,8 +7,8 @@
   <meta name="referrer" content="no-referrer">
   <meta name="description" content="用奶蛙素材和场景模板创作贴纸。自选背景、配字、保存作品，随时继续创作。">
   <title>奶蛙创作工作台</title>
-  <link rel="icon" href="./art_0.png">
-  <link rel="stylesheet" href="./site.css">
+  <link rel="icon" href="./KES-Plus/public/materials/core/milkyfrog-smile.webp">
+  <link rel="stylesheet" href="./site.css?v=kes2">
   <style>
     .entry{min-height:100vh;min-height:100svh;display:grid;place-items:center;padding:24px;box-sizing:border-box;background:radial-gradient(ellipse at 75% 10%,#ffefae77,transparent 45%),linear-gradient(145deg,#e2f1de,#f6faf1 62%,#cce5d8)}
     .entry[hidden],#app[hidden]{display:none}
@@ -27,7 +27,7 @@
 <body>
   <main class="entry" id="entry">
     <form id="signin" class="signin">
-      <img src="./art_0.png" alt="">
+      <img src="./KES-Plus/public/materials/core/milkyfrog-smile.webp" alt="">
       <h1>奶蛙创作工作台</h1>
       <p>在线体验 · 数据保存在当前浏览器</p>
       <label>账号<input id="user" name="username" autocomplete="username" required maxlength="64" placeholder="请输入账号"></label>
@@ -37,7 +37,7 @@
     </form>
   </main>
   <div id="app" hidden>
-    <div class="boot"><img src="./art_0.png" alt="" width="110">正在打开奶蛙工作台…</div>
+    <div class="boot"><img src="./KES-Plus/public/materials/core/milkyfrog-smile.webp" alt="" width="110">正在打开奶蛙工作台…</div>
   </div>
   <noscript>请启用 JavaScript 以使用创作工作台。</noscript>
   <script>
@@ -47,7 +47,7 @@
       find('entry').hidden = true
       find('app').hidden = false
       const app = document.createElement('script')
-      app.src = './site.js'
+      app.src = './site.js?v=kes2'
       app.onerror = () => { find('app').textContent = '加载失败，请刷新页面重试。' }
       app.onload = () => {
         const exit = document.createElement('button')

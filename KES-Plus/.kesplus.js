@@ -1,0 +1,1 @@
+module.exports={publicPath:'/mfStudioBuild/',request:{baseURL:'http://127.0.0.1:54801',timeout:30000,duration:15000}};

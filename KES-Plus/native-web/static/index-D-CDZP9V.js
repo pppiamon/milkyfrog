@@ -1,0 +1,1 @@
+import{E as o,k as a,J as n,v as e,a4 as t}from"./vendor-DGw17YLR.js";const s=["innerHTML"],r=Object.assign({name:"LayoutFooter"},{__name:"index",setup(c){return(_,i)=>(a(),n("div",{class:"footer-text",innerHTML:e(t).copyright||e(t).footer},null,8,s))}}),d=o(r,[["__scopeId","data-v-e9eb66d8"]]);export{d as default};

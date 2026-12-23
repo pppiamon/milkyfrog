@@ -1,30 +1,33 @@
 # 奶蛙创作工作台
 
-[打开在线工作台](https://pppiamon.github.io/milkyfrog/)
+[打开工作台](https://pppiamon.github.io/milkyfrog/) · [下载本机 KES Plus 工程](https://github.com/pppiamon/milkyfrog/archive/refs/heads/main.zip) · [浏览本机源码](KES-Plus/)
 
-用已有素材和模板制作贴纸，调整背景、文字和构图，保存作品后可以沿用参数继续创作。
+奶蛙创作工作台用素材、模板版本和创作参数记录一张图的制作过程。选中旧作品后，可以更换背景、修改文字或调整构图，保存为新作品并追溯到原来的版本。
 
-## 两种运行方式
+## 本机金仓版
 
-- GitHub Pages 在线版在浏览器中合成图片，保存的内容仅保留在当前浏览器。更换设备或清除站点数据前，请先下载需要的作品。
-- [KES-Plus.zip](KES-Plus.zip) 提供 KingbaseES 与 KES Plus 版的业务源码、表结构、接口和权限声明。共享数据和账号权限由本机金仓环境管理。在线版不会连接本机数据库。
+[完整工程](KES-Plus/) 使用 KES Plus 和 KingbaseES。运行环境、数据库安装步骤和启动方式见[工程说明](KES-Plus/README.md)。下载仓库 ZIP 后，解压并打开其中的 `KES-Plus` 文件夹。数据库结构、接口定义和初始业务数据位于工程内。
 
-## 运行和修改
+## GitHub Pages 体验版
 
-在本目录执行 `python -m http.server 8080` 后，用浏览器打开 [本机工作台](http://localhost:8080/) 即可使用已构建的网页。修改源代码时，用 Node.js 安装依赖 `npm install`，再执行 `npm run build` 生成 `site.js` 和 `site.css`。
+[在线工作台](https://pppiamon.github.io/milkyfrog/)使用本机工程的素材和模板，首次打开时根据预设图片生成示例作品和关联任务。浏览器通过 IndexedDB 保存新创作。本机金仓数据库与在线体验版分别保存数据，切换设备或清除浏览器数据前请下载需要的作品。
 
-| 文件 | 内容 |
+- 在「素材分类」按关键词或标签查找素材。选择「番剧名场面」，点击一幅图开始创作，默认保留原图比例。
+- 在「开始创作」选择素材和模板，调整文字、背景、主体大小与位置，点击「生成并保存」。
+- 在「作品档案」查看生成参数、下载图片或继续创作。点击「创作任务」查看任务的处理过程。
+- 切换为「素材维护者」可以上传图片、编辑素材、保存模板版本。在「资源统计」查看使用情况。
+
+浏览器端的登录和身份切换仅供体验。实际账号与权限由本机版的 KES Plus 管理。
+
+## 前端开发
+
+在仓库根目录执行 `python -m http.server 8080 --bind 127.0.0.1`，然后打开 [本地预览](http://127.0.0.1:8080/)。修改页面或初始数据后，在根目录执行 `npm install`、`npm run build` 和 `npm test`。自动测试用模拟的 IndexedDB 事务验证数据查询、创作、收藏和旧版升级。
+
+| 文件 | 用途 |
 | --- | --- |
-| [Home.vue](Home.vue) 和 [StudioPage.vue](StudioPage.vue) | 工作台、素材、模板、任务、作品与统计 |
-| [browser-store.js](browser-store.js) | 浏览器本地数据库、查询、收藏与作品历史 |
-| [render-sticker.mjs](render-sticker.mjs) | 图片校验、背景与文字合成 |
-| [catalog.json](catalog.json) | 初始素材、模板版本和示例作品 |
-| [studio.sql](studio.sql) | 金仓数据库表、索引、视图、函数、存储过程和触发器 |
-| [rest-definitions.json](rest-definitions.json) 和 [access.json](access.json) | 金仓版接口与角色权限声明 |
-| [THIRD_PARTY.txt](THIRD_PARTY.txt) | 在线版第三方软件许可 |
-
-## 使用
-
-在「工作台」选择「开始创作」，换主体、模板、文字和背景，点击「生成并保存」。从「作品档案」打开作品可下载图片、查看参数、追溯来源或继续创作。切换到「素材维护者」可以添加本地素材、管理模板版本和查看使用统计。在线版的角色切换用于体验操作，两种身份使用同一份浏览器数据。
-
-仓库仅提供公开示例，不包含平台安装程序、连接凭据、个人任务或数据库备份。
+| [Home.vue](Home.vue) 与 [StudioPage.vue](StudioPage.vue) | 工作台、素材、模板、任务、作品与统计 |
+| [browser-store.js](browser-store.js) | 浏览器存储、数据迁移、查询和作品追溯 |
+| [render-sticker.mjs](render-sticker.mjs) | 图片校验、背景和文字合成 |
+| [catalog.json](catalog.json) | 素材、模板、标签与示例构图 |
+| [materials](KES-Plus/public/materials/) | 两个版本共用的图片文件 |
+| [THIRD_PARTY.txt](THIRD_PARTY.txt) | 前端第三方软件许可 |

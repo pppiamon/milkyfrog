@@ -1,0 +1,1 @@
+function i(a){let s="",t=0,n=0,r=0,S=0,e="",o="",p="",g="";return a>0&&(t=parseInt(a),t>=60?(n=parseInt(t/60),t=parseInt(t%60),e=t.toString()+"秒",n>=60?(r=parseInt(n/60),n=parseInt(n%60),o=n.toString()+"分",r>=24?(S=parseInt(r/24),r=parseInt(r%24),p=r.toString()+"时",g=S.toString()+"天"):p=r.toString()+"时"):o=n.toString()+"分"):e=t.toString()+"秒"),s=g+p+o+e,s}export{i as p};

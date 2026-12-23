@@ -13,6 +13,7 @@ const modules = path.dirname(path.dirname(lookup('vue/package.json')))
 const loadVue = {
   name:'milkyfrog-vue',
   setup(build) {
+    build.onResolve({filter:/studio-api\.mjs$/},()=>({path:path.resolve(root,'browser-store.js')}))
     build.onLoad({filter:/\.vue$/},async({path:filename})=>{
       let raw = read(filename)
       const id='data-v-'+crypto.createHash('sha256').update(path.basename(filename)).digest('hex').slice(0,8)
