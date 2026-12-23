@@ -9,12 +9,77 @@
   <title>奶蛙创作工作台</title>
   <link rel="icon" href="./art_0.png">
   <link rel="stylesheet" href="./site.css">
-  <script defer src="./site.js"></script>
+  <style>
+    .entry{min-height:100vh;min-height:100svh;display:grid;place-items:center;padding:24px;box-sizing:border-box;background:radial-gradient(ellipse at 75% 10%,#ffefae77,transparent 45%),linear-gradient(145deg,#e2f1de,#f6faf1 62%,#cce5d8)}
+    .entry[hidden],#app[hidden]{display:none}
+    .signin{width:min(100%,390px);box-sizing:border-box;background:white;padding:28px 34px 32px;border:1px solid #e0ebdc;border-radius:26px;box-shadow:0 22px 70px #23493312}
+    .signin img{display:block;margin:0 auto;width:105px;height:110px;object-fit:contain}
+    .signin h1{font-size:24px;text-align:center;letter-spacing:.5px;margin:8px 0 6px}
+    .signin p{text-align:center;font-size:14px;color:#597465;margin:4px 0 20px}
+    .signin label{font-weight:600;font-size:14px;display:block;margin-top:16px}
+    .signin input,.signin button{box-sizing:border-box;width:100%;font:inherit;font-size:16px;border-radius:12px;padding:13px 15px}
+    .signin input{background:#f7faf6;border:1px solid #d7e3d5;outline-color:#226245;margin-top:6px}
+    .signin button{cursor:pointer;background:#226245;color:white;font-weight:600;border:0}
+    .signin output{font-size:14px;display:block;color:#a03020;min-height:24px;padding:6px 0}
+    #signout{cursor:pointer;border:0;background:transparent;font-size:14px;color:#36604b;padding:6px}
+  </style>
 </head>
 <body>
-  <div id="app">
+  <main class="entry" id="entry">
+    <form id="signin" class="signin">
+      <img src="./art_0.png" alt="">
+      <h1>奶蛙创作工作台</h1>
+      <p>在线体验 · 数据保存在当前浏览器</p>
+      <label>账号<input id="user" name="username" autocomplete="username" required maxlength="64" placeholder="请输入账号"></label>
+      <label>密码<input id="pwd" name="password" type="password" autocomplete="current-password" required maxlength="128" placeholder="请输入密码"></label>
+      <output id="status" role="alert"></output>
+      <button type="submit" disabled id="enter">登录</button>
+    </form>
+  </main>
+  <div id="app" hidden>
     <div class="boot"><img src="./art_0.png" alt="" width="110">正在打开奶蛙工作台…</div>
   </div>
   <noscript>请启用 JavaScript 以使用创作工作台。</noscript>
+  <script>
+    const key = 'milkyfrog.demo.session'
+    const find = id => document.getElementById(id)
+    const openStudio = () => {
+      find('entry').hidden = true
+      find('app').hidden = false
+      const app = document.createElement('script')
+      app.src = './site.js'
+      app.onerror = () => { find('app').textContent = '加载失败，请刷新页面重试。' }
+      app.onload = () => {
+        const exit = document.createElement('button')
+        exit.id = 'signout'
+        exit.textContent = '退出'
+        exit.onclick = () => {
+          sessionStorage.removeItem(key)
+          history.replaceState(null, "", location.pathname)
+          location.reload()
+        }
+        document.querySelector('.controls')?.append(exit)
+      }
+      document.body.append(app)
+    }
+    find('signin').onsubmit = async event => {
+      event.preventDefault()
+      find('status').textContent = ''
+      const account = find('user').value.trim()
+      const input = 'milkyfrog-demo/v1|' + account + '|' + find('pwd').value
+      const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(input))
+      const check = Array.from(new Uint8Array(digest), x => x.toString(16).padStart(2,'0')).join('')
+      find('pwd').value = ''
+      if (account !== 'admin' || check !== '80d9dd0b012a871f5b9234a2e171c5a67d98e1ef224d9ea4c8d4d7832f3b3ec1') {
+        find('status').textContent = '账号或密码错误'
+        find('pwd').focus()
+        return
+      }
+      sessionStorage.setItem(key, 'admin')
+      openStudio()
+    }
+    find('enter').disabled = false
+    if (sessionStorage.getItem(key) === 'admin') openStudio()
+  </script>
 </body>
 </html>
